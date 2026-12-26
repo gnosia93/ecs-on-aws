@@ -52,14 +52,18 @@ for fam in ecs-ws-api ecs-ws-inventory ecs-ws-worker ecs-ws-batch-big ecs-ws-ben
   for td in $(aws ecs list-task-definitions --family-prefix $fam --query 'taskDefinitionArns' --output text); do
     aws ecs deregister-task-definition --task-definition $td >/dev/null
   done
-  INACTIVE=$(aws ecs list-task-definitions --family-prefix $fam --status INACTIVE --query 'taskDefinitionArns' --output text)
-  [ -n "$INACTIVE" ] && aws ecs delete-task-definitions --task-definitions $INACTIVE >/dev/null
+  # delete-task-definitions 는 호출당 최대 10개
+  aws ecs list-task-definitions --family-prefix $fam --status INACTIVE --query 'taskDefinitionArns' --output text \
+    | tr '\t' '\n' | grep . | xargs -n 10 aws ecs delete-task-definitions --task-definitions >/dev/null 2>&1
 done
 
 # Module 9: pull-through cache 가 자동 생성한 리포지토리 (foundation destroy 대상 아님)
 for r in $(aws ecr describe-repositories --query 'repositories[?starts_with(repositoryName, `ecr-public/`)].repositoryName' --output text); do
   aws ecr delete-repository --repository-name $r --force >/dev/null && echo "deleted $r"
 done
+
+# Container Insights 가 자동 생성한 로그 그룹 (Terraform 관리 대상 아님)
+aws logs delete-log-group --log-group-name /aws/ecs/containerinsights/ecs-ws/performance 2>/dev/null || true
 
 # Lab 3 에서 바꾼 account setting 을 되돌리려면 (다른 워크로드에 영향이 없는지 확인 후)
 # aws ecs put-account-setting-default --name awsvpcTrunking --value disabled
@@ -71,5 +75,5 @@ done
 aws ecs list-clusters --query 'clusterArns[?contains(@, `ecs-ws`)]'
 aws ec2 describe-nat-gateways --filter Name=tag:Project,Values=ecs-ws --query 'NatGateways[?State!=`deleted`].NatGatewayId'
 aws elbv2 describe-load-balancers --query 'LoadBalancers[?LoadBalancerName==`ecs-ws`].LoadBalancerArn'
-aws logs describe-log-groups --log-group-name-prefix /ecs/ecs-ws --query 'logGroups[].logGroupName'
+aws logs describe-log-groups --query 'logGroups[?contains(logGroupName, `ecs-ws`)].logGroupName'
 ```
