@@ -1,0 +1,22 @@
+# Lab 2
+image_tag = "v1"
+
+# Lab 3
+# api_capacity  = "ec2"        # fargate | fargate_spot_mix | ec2
+# api_placement = "binpack"    # spread_az | binpack
+
+# Lab 4
+# enable_autoscaling     = true
+# worker_process_seconds = 1
+
+# Lab 5
+# enable_firelens = true
+
+# Lab 6
+# api_deployment_strategy = "BLUE_GREEN"
+# api_image_tag           = "v2"
+# api_fail_rate           = 0.3
+# enable_alarm_rollback   = true
+
+# Lab 7
+# enable_hardening = true

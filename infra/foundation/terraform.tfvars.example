@@ -1,0 +1,5 @@
+region                = "ap-northeast-2"
+name                  = "ecs-ws"
+cpu_architecture      = "X86_64" # Graviton 실습 시 "ARM64" + ec2_instance_type = "m7g.large"
+ec2_instance_type     = "m6i.large"
+allowed_ingress_cidrs = ["0.0.0.0/0"] # 권장: ["<내 IP>/32"]
