@@ -87,6 +87,15 @@ scripts/startup-bench.sh "${FAT_REPO}:v1-soci" 5 soci
 | pull p50 | | | |
 | total p50 | | | |
 
+> 📏 참고 실측치 (ap-northeast-2, 0.5 vCPU / 1 GiB, 태스크 5개 p50). 환경에 따라 다르니 직접 측정한 값과 비교하세요.
+>
+> | | base | fat (1 GB) | fat + SOCI |
+> | --- | --- | --- | --- |
+> | pull | 4.3s | 28.3s | 2.8s |
+> | total | 18.2s | 42.6s | 14.3s |
+>
+> `start` 구간이 `-0.2s`처럼 음수로 나올 때가 있습니다. `pullStoppedAt`과 `startedAt`을 서로 다른 컴포넌트가 기록하기 때문에 생기는 오차이니 0으로 보면 됩니다.
+
 ❓ **심화 질문**
 1. SOCI가 기동 시간은 줄여 주지만, 앱이 **기동 직후 그 1GB 파일을 전부 읽는다면** 어떻게 될까요? 전체 소요 시간과 첫 요청 지연에 어떤 영향이 있을까요?
 2. SOCI index는 이미지 digest에 묶여 있습니다. CI 파이프라인의 어느 단계에서 만들어야 할까요? (빌드 → **SOCI convert** → 서명 → 배포. 서명/검증 도구가 index를 어떻게 다루는지도 확인하세요.)

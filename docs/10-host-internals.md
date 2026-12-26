@@ -74,7 +74,7 @@ nsenter -t $PID -n ip route
 ❓ **생각해보기**
 1. 태스크 네임스페이스에 인터페이스가 **두 개** 보이나요? 하나는 VPC ENI, 다른 하나는 무엇에 쓰일까요? (`169.254.170.2` 자격증명 엔드포인트로 가는 route를 확인하세요.)
 2. Module 3에서 trunking을 켰다면, 태스크 인터페이스가 VLAN 기반 branch ENI로 보이나요? 호스트의 trunk ENI는 어떤 이름으로 보이나요?
-3. `ECS_AWSVPC_BLOCK_IMDS=true`(Module 1)는 어디에 구현되어 있을까요? `nsenter -t $PID -n ip route`와 `iptables` 규칙에서 `169.254.169.254`를 찾아 보세요.
+3. `ECS_AWSVPC_BLOCK_IMDS=true`(Module 1)는 어디에 구현되어 있을까요? (이 설정 때문에 SDK가 IMDS로 리전을 찾지 못해 `NoRegionError`가 나는 부작용은 Module 7 참고) `nsenter -t $PID -n ip route`와 `iptables` 규칙에서 `169.254.169.254`를 찾아 보세요.
 
 ## 10.4 cgroup v2와 CPU 스로틀링
 

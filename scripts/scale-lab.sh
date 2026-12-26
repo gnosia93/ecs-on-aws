@@ -3,7 +3,7 @@
 #
 #   scripts/scale-lab.sh ip-up [desired=20]   # /28 서브넷에 서비스를 띄워 IP 고갈 재현
 #   scripts/scale-lab.sh ip-down
-#   scripts/scale-lab.sh throttle [calls=400] [parallel=40]   # ECS API throttling 관찰
+#   scripts/scale-lab.sh throttle [calls=2000] [parallel=40]  # ECS API throttling 관찰 (boto3)
 #   scripts/scale-lab.sh burst-up <count> [maxPercent=200]    # 대량 태스크 기동 속도 측정
 #   scripts/scale-lab.sh burst-redeploy [maxPercent]          # 대량 롤링 배포 시간 측정
 #   scripts/scale-lab.sh burst-down
@@ -91,21 +91,19 @@ case "${1:-}" in
     fi
     ;;
   throttle)
-    CALLS="${2:-400}"; PAR="${3:-40}"
-    echo ">> describe-services x${CALLS}, parallel=${PAR}, AWS_MAX_ATTEMPTS=1 (SDK 재시도 끔)"
-    START=$(date +%s)
-    seq 1 "$CALLS" | AWS_MAX_ATTEMPTS=1 xargs -P "$PAR" -I{} sh -c \
-      "aws ecs describe-services --cluster $CLUSTER --services api >/dev/null 2>>$TMP/err.log && echo ok || echo fail" \
-      > "$TMP/result.log"
-    echo "  elapsed: $(( $(date +%s) - START ))s  ok=$(grep -c ok "$TMP/result.log" || true)  fail=$(grep -c fail "$TMP/result.log" || true)"
-    echo "  error types:"; grep -o -E '\(([A-Za-z]+)\)' "$TMP/err.log" | sort | uniq -c || echo "  (none)"
+    CALLS="${2:-2000}"; PAR="${3:-40}"
+    # aws CLI 를 프로세스로 띄우면 기동 비용 때문에 초당 몇 건밖에 못 보낸다 -> boto3 + 스레드
+    PY=python3
+    if ! python3 -c 'import boto3' 2>/dev/null; then
+      VENV="${TMPDIR:-/tmp}/ecs-ws-venv"
+      [ -x "$VENV/bin/python" ] || { echo ">> boto3 가 없어 임시 venv 생성: $VENV"; python3 -m venv "$VENV" && "$VENV/bin/pip" install -q --disable-pip-version-check boto3; }
+      PY="$VENV/bin/python"
+    fi
+    echo ">> DescribeServices x${CALLS}, parallel=${PAR}, 재시도 없음"
+    "$PY" -W ignore "$ROOT/scripts/api-throttle.py" --cluster "$CLUSTER" --calls "$CALLS" --parallel "$PAR" --mode none
     echo
-    echo ">> 같은 부하를 adaptive retry 로 (AWS_RETRY_MODE=adaptive, AWS_MAX_ATTEMPTS=10)"
-    START=$(date +%s); : > "$TMP/err.log"
-    seq 1 "$CALLS" | AWS_RETRY_MODE=adaptive AWS_MAX_ATTEMPTS=10 xargs -P "$PAR" -I{} sh -c \
-      "aws ecs describe-services --cluster $CLUSTER --services api >/dev/null 2>>$TMP/err.log && echo ok || echo fail" \
-      > "$TMP/result.log"
-    echo "  elapsed: $(( $(date +%s) - START ))s  ok=$(grep -c ok "$TMP/result.log" || true)  fail=$(grep -c fail "$TMP/result.log" || true)"
+    echo ">> 같은 부하를 adaptive retry 로 (클라이언트 측 rate limiting + 백오프)"
+    "$PY" -W ignore "$ROOT/scripts/api-throttle.py" --cluster "$CLUSTER" --calls "$CALLS" --parallel "$PAR" --mode adaptive
     ;;
   burst-up)
     COUNT="${2:?count}"; MAXP="${3:-200}"
@@ -127,8 +125,17 @@ case "${1:-}" in
     aws ecs update-service --cluster "$CLUSTER" --service burst-lab --force-new-deployment \
       --deployment-configuration "maximumPercent=${MAXP},minimumHealthyPercent=100" >/dev/null
     echo ">> rolling redeploy of $COUNT tasks with maximumPercent=$MAXP"
-    aws ecs wait services-stable --cluster "$CLUSTER" --services burst-lab || true
-    echo "  deployment stable in $(( $(date +%s) - START ))s"
+    # aws ecs wait services-stable 은 최대 10분이라 maximumPercent 가 작으면 먼저 타임아웃된다 -> 직접 폴링 (최대 40분)
+    PEAK=0
+    while :; do
+      read -r NDEP STATE TOTAL < <(aws ecs describe-services --cluster "$CLUSTER" --services burst-lab \
+        --query 'services[0].[length(deployments), deployments[0].rolloutState, runningCount]' --output text)
+      [ "$TOTAL" -gt "$PEAK" ] && PEAK=$TOTAL
+      [ "$NDEP" = 1 ] && [ "$STATE" = COMPLETED ] && break
+      if [ $(( $(date +%s) - START )) -gt 2400 ]; then echo "  (40분 초과, 중단)"; break; fi
+      sleep 10
+    done
+    echo "  deployment completed in $(( $(date +%s) - START ))s  (peak running tasks=${PEAK})"
     ;;
   burst-down)
     aws ecs delete-service --cluster "$CLUSTER" --service burst-lab --force >/dev/null && echo "burst-lab deleting"

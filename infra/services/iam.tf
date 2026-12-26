@@ -157,6 +157,13 @@ resource "aws_iam_role_policy" "worker_task" {
         "sqs:GetQueueAttributes",
       ]
       Resource = [aws_sqs_queue.orders.arn]
+      }, {
+      # Task Scale-in Protection 엔드포인트($ECS_AGENT_URI/task-protection/v1/state)는
+      # ECS agent 가 *task role* 자격 증명으로 UpdateTaskProtection API 를 대신 호출한다.
+      # 이 권한이 없으면 엔드포인트가 HTTP 400 (AccessDeniedException) 을 돌려준다.
+      Effect   = "Allow"
+      Action   = ["ecs:UpdateTaskProtection", "ecs:GetTaskProtection"]
+      Resource = ["arn:aws:ecs:${local.region}:${local.account}:task/${local.cluster_name}/*"]
     }]
   })
 }
@@ -200,6 +207,29 @@ resource "aws_iam_role_policy" "ecs_infrastructure_hook" {
       Effect   = "Allow"
       Action   = ["lambda:InvokeFunction"]
       Resource = [aws_lambda_function.bg_hook.arn]
+    }]
+  })
+}
+
+# --- FireLens (Lab 5) --------------------------------------------------------
+# awsfirelens 드라이버를 쓰면 로그를 보내는 주체는 ECS agent 가 아니라
+# 태스크 안의 Fluent Bit 컨테이너다. 즉 execution role 이 아닌 *task role* 에
+# CloudWatch Logs 쓰기 권한이 있어야 한다. (없으면 CreateLogStream AccessDenied)
+resource "aws_iam_role_policy" "firelens" {
+  for_each = {
+    api       = aws_iam_role.api_task.id
+    inventory = aws_iam_role.inventory_task.id
+    worker    = aws_iam_role.worker_task.id
+  }
+  name = "firelens-cloudwatch-logs"
+  role = each.value
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["logs:CreateLogStream", "logs:DescribeLogStreams", "logs:PutLogEvents"]
+      Resource = ["${aws_cloudwatch_log_group.app[each.key].arn}:*"]
     }]
   })
 }

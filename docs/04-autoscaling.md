@@ -88,6 +88,8 @@ PUT $ECS_AGENT_URI/task-protection/v1/state
 {"ProtectionEnabled": true, "ExpiresInMinutes": 10}
 ```
 
+이 엔드포인트는 ECS agent가 **task role 자격 증명으로** `UpdateTaskProtection` API를 대신 호출하는 방식입니다. 그래서 worker task role에 `ecs:UpdateTaskProtection` 권한이 있어야 합니다 (`iam.tf`의 `worker_task` 정책). 권한이 없으면 엔드포인트가 `HTTP 400`과 `AccessDeniedException` 본문을 돌려주고, worker 로그에 `task protection update failed`가 찍힙니다.
+
 ```bash
 # 보호 상태 조회
 aws ecs get-task-protection --cluster $CLUSTER \

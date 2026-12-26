@@ -54,6 +54,12 @@ scenarios/break.sh 1
 - 태스크는 `PENDING` 단계에서 `CannotPullContainerError`로 실패합니다 (`stopCode: TaskFailedToStart`).
 - `minimumHealthyPercent=100`이므로 **기존 태스크는 그대로** 트래픽을 처리합니다. 그래서 사용자 영향은 없습니다.
 - 실패한 태스크 수가 circuit breaker 임계값에 도달하면 deployment가 `FAILED`가 되고, `rollback=true`라 이전 리비전으로 돌아갑니다.
+- ⏱️ **생각보다 오래 걸립니다.** 실측으로는 롤백까지 **약 15분**이 걸렸습니다.
+  - 태스크마다 manifest 조회를 7번 재시도한 뒤에야 실패로 확정됩니다.
+  - 반복 실패가 생기면 ECS는 태스크 실행 간격을 늘립니다. 이벤트에 `has started 1 tasks`가 약 2분 간격으로 찍힙니다.
+  - 기본 임계값(`BOUNDED_PERCENT` 50%, 최소 3)에 도달하려면 실패한 태스크가 3개 나와야 합니다.
+  - 그동안 `describe-service-deployments`의 `deploymentCircuitBreaker.failureCount`는 0에 머물러 있을 수 있습니다.
+  - 더 빨리 끊으려면 circuit breaker의 `thresholdConfiguration={type=COUNT,value=1}`이나 `resetOnHealthyTask=false`를 검토하세요. 근본적인 해결은 아래의 digest 기반 배포입니다.
 
 **재발 방지**
 - 파이프라인에서 push한 이미지의 **digest**로 태스크 정의를 만듭니다 (태그 오타가 원천적으로 불가능).
@@ -149,6 +155,7 @@ scenarios/break.sh 5
 - 태스크는 **4 vCPU / 16 GiB**를 요구하는데, ASG 인스턴스 타입(`m6i.large`: 2 vCPU / 8 GiB)에는 **절대 들어갈 수 없습니다.**
 - 태스크는 `PROVISIONING`에 머뭅니다. CAS는 "배치 대기 중인 태스크가 있다"고 보고 scale-out을 시도할 수 있지만, 새 인스턴스에도 들어가지 않습니다.
   → ASG가 늘어난 대수, 태스크가 최종적으로 어떤 `stoppedReason`으로 끝나는지 **직접 관찰한 결과를 기록**하고 팀끼리 비교하세요.
+  - 참고 실측: CAS가 약 1.5분 만에 ASG를 **0 → 2대**로 늘렸고, 그 뒤로는 더 늘리지 않았습니다. 태스크는 13분 넘게 `PROVISIONING`에 머물렀습니다. **아무것도 실행하지 못하는 인스턴스 2대의 비용**만 계속 나갑니다.
 - 핵심: CAS는 **ASG의 인스턴스 타입이 태스크를 수용할 수 있다는 전제**로 동작합니다. 태스크 사이즈와 인스턴스 타입의 정합성은 사람이 보장해야 합니다.
 
 **재발 방지**

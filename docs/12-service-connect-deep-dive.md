@@ -57,8 +57,21 @@ inv_exec "$INV_A" "curl -s -XPOST localhost:8080/admin/fault?fail_rate=1.0"
 - `aws logs tail /ecs/ecs-ws/service-connect --since 5m`에 outlier나 ejection 관련 흔적이 있나요?
 
 ❓ **해석해 보기**
-1. 비율이 처음부터 33%보다 훨씬 낮다면 **재시도**가 일어나고 있다는 뜻입니다. 높게 시작해서 줄어든다면 **outlier detection**(연속 5xx 호스트를 일정 시간 제외)이 동작하는 것입니다. 측정 결과는 어느 쪽인가요? 둘 다인가요?
-2. 망가진 태스크가 **ECS 입장에서는 healthy**합니다 (`/health`는 정상). ECS는 이 태스크를 교체하지 않습니다. 이 구간을 누가 보호하고 있나요? 보호가 없는 Cloud Map DNS 방식이었다면?
+1. 비율이 처음부터 33%보다 훨씬 낮다면 **재시도**가 일어나고 있다는 뜻입니다. 높게 시작해서 줄어든다면 **outlier detection**(실패한 호스트를 일정 시간 제외)이 동작하는 것입니다. 측정 결과는 어느 쪽인가요? 둘 다 아닌가요?
+2. 망가진 태스크가 **ECS 입장에서는 healthy**합니다 (`/health`는 정상). ECS는 이 태스크를 교체하지 않습니다. 이 구간을 누가 보호하고 있나요? 아무도 보호하지 않는다면 무엇을 추가해야 할까요?
+
+<details><summary>실측 결과 & 해설</summary>
+
+- 실측: 503 비율이 장애 직후부터 2분 넘게 **약 33%로 일정**했습니다. 재시도도, ejection도 관찰되지 않았습니다.
+- 이유: ECS 문서에 따르면 Service Connect의 outlier detection은 *"prior failed **connections**"*를 기준으로 합니다 (최근 30초에 연결 실패 5회 이상이면 30~300초 제외). 재시도도 *"connection that pass through the proxy and fail"*이 대상입니다.
+  이 실험의 inventory는 연결은 정상으로 받고 **HTTP 500 응답**을 돌려줍니다. 그래서 프록시 입장에서는 실패한 연결이 아니라 보호 대상이 아닙니다.
+- 보호가 적용되는 경우: 태스크가 죽었거나, 포트가 닫혔거나, 연결이 리셋되는 장애입니다. 같은 실험을 "프로세스 종료"로 바꿔 보세요.
+- 따라서 "앱은 살아 있지만 5xx를 내는" 장애(이 실험, 실무에서는 DB 연결 고갈이나 의존성 장애)는 **앱 레벨에서 막아야** 합니다.
+  - `/health`가 의존성 상태를 반영하도록 해서 ECS와 ALB가 교체하게 하기
+  - 클라이언트(api)의 멱등 요청 재시도와 circuit breaker
+  - 태스크별 에러율 알람
+
+</details>
 3. 재시도는 공짜가 아닙니다. 비멱등 요청(POST /orders)이 재시도되면 어떤 문제가 생길까요?
 
 ```bash
@@ -76,6 +89,7 @@ python3 scripts/loadgen.py --url "$ALB/products" --concurrency 10 --duration 180
 
 관찰할 것:
 - p99 지연이 얼마로 수렴하나요? 5초 근처라면 **누가** 먼저 끊었을까요? (응답 본문의 `detail`, Envoy 로그)
+  - 힌트: `detail`에 `504 Gateway Timeout`이 있으면 httpx가 아니라 **Envoy가 응답한 504**를 받은 것입니다.
 - 느린 호스트는 outlier detection 대상이 되나요? (timeout이 5xx로 집계되는지)
 
 ❓ **심화 질문**: timeout 계층을 설계해 보세요.

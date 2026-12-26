@@ -109,6 +109,8 @@ resource "aws_ecs_task_definition" "api" {
           { name = "QUEUE_URL", value = aws_sqs_queue.orders.url },
           { name = "FAIL_RATE", value = tostring(var.api_fail_rate) },
           { name = "AWS_REGION", value = local.region },
+          # EC2 + ECS_AWSVPC_BLOCK_IMDS=true 환경에서는 SDK 가 IMDS 로 리전을 찾지 못한다 (Fargate 는 자동 주입)
+          { name = "AWS_DEFAULT_REGION", value = local.region },
         ]
         healthCheck = {
           command     = ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)\" || exit 1"]
@@ -217,6 +219,8 @@ resource "aws_ecs_task_definition" "worker" {
           { name = "QUEUE_URL", value = aws_sqs_queue.orders.url },
           { name = "PROCESS_SECONDS", value = tostring(var.worker_process_seconds) },
           { name = "AWS_REGION", value = local.region },
+          # EC2 + ECS_AWSVPC_BLOCK_IMDS=true 환경에서는 SDK 가 IMDS 로 리전을 찾지 못한다 (Fargate 는 자동 주입)
+          { name = "AWS_DEFAULT_REGION", value = local.region },
           { name = "IGNORE_SIGTERM", value = "false" },
         ]
         # SIGTERM 이후 SIGKILL까지의 유예 시간 (Fargate 최대 120초)

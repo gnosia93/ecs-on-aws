@@ -78,6 +78,7 @@ aws ecs describe-task-definition --task-definition ecs-ws-api \
 적용 내용 (`infra/services/task-definitions.tf`의 `local.hardening`)
 - `readonlyRootFilesystem = true`: 컨테이너 파일시스템에 쓰기 불가. 공격자가 바이너리를 내려받거나 바꾸기 어려워집니다.
 - `/tmp`만 태스크 볼륨(ephemeral)으로 마운트해서 쓰기를 허용합니다.
+  - ⚠️ Fargate bind mount 볼륨은 기본으로 **root:root 0755**로 만들어지므로, non-root 사용자는 쓸 수 없습니다. 이미지 Dockerfile의 `RUN chmod 1777 /tmp` + `VOLUME ["/tmp"]`가 이미지 경로의 권한을 볼륨에 물려줍니다 (`app/api/Dockerfile`). 이 두 줄을 지우고 아래 검증을 해 보면 `rc_tmp=1`(Permission denied)이 나옵니다.
 - `capabilities.drop = ["ALL"]`: `NET_RAW`(raw socket, ARP spoofing) 등 기본 capability를 모두 제거합니다.
 - `user = "10001:10001"`: 이미지의 `USER`와 별개로 태스크 정의에서도 강제합니다.
 
@@ -125,6 +126,11 @@ aws logs tail /ecs/ecs-ws/api --since 5m | grep -E 'uid=|rc_|Cap'
 # api 를 잠시 EC2로 옮긴 뒤 (api_capacity = "ec2"), 태스크 안에서:
 curl -s -m 3 http://169.254.169.254/latest/meta-data/ || echo "blocked"
 ```
+
+> ⚠️ **실제로 겪은 부작용**: IMDS를 막으면 AWS SDK가 IMDS로 **리전**을 조회하는 fallback도 막힙니다.
+> Fargate는 `AWS_REGION`/`AWS_DEFAULT_REGION`을 자동으로 넣어 주지만 EC2에서는 그렇지 않아서, 리전 환경변수가 없으면
+> boto3가 `NoRegionError`로 실패합니다. 이 워크샵은 태스크 정의에 `AWS_DEFAULT_REGION`을 명시해서 해결합니다
+> (`infra/services/task-definitions.tf`). 같은 앱이 Fargate에서는 되고 EC2에서만 죽는 전형적인 사례입니다.
 
 ❓ 이 설정이 없으면 컨테이너가 무엇을 얻을 수 있을까요? `AmazonEC2ContainerServiceforEC2Role`에 있는 권한을 확인해 보세요.
 

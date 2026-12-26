@@ -112,7 +112,7 @@ ASG에 여러 인스턴스 타입(MixedInstancesPolicy)을 섞으면 이 계산�
 ## ✅ 체크포인트
 
 - [ ] `terraform output`에 ECR URL 4개와 ALB DNS가 보인다.
-- [ ] `aws ecs describe-clusters` 결과에서 capacity provider 3개(FARGATE, FARGATE_SPOT, ecs-ws-ec2)가 보인다.
+- [ ] `aws ecs describe-clusters` 결과에서 capacity provider 3개(FARGATE, FARGATE_SPOT, cp-ecs-ws-ec2)가 보인다.
 - [ ] `curl $ALB`가 `no route` (404)를 반환한다.
 
 ---

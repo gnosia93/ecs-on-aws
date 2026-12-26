@@ -126,7 +126,8 @@ resource "aws_autoscaling_group" "ecs" {
 }
 
 resource "aws_ecs_capacity_provider" "ec2" {
-  name = "${var.name}-ec2"
+  # Capacity Provider 이름은 "aws", "ecs", "fargate" 로 시작할 수 없다
+  name = "cp-${var.name}-ec2"
 
   auto_scaling_group_provider {
     auto_scaling_group_arn         = aws_autoscaling_group.ecs.arn

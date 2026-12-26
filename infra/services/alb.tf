@@ -89,8 +89,12 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx" {
   alarm_description   = "api target 5xx rate > 5% (deployment rollback trigger)"
   comparison_operator = "GreaterThanThreshold"
   threshold           = 5
-  evaluation_periods  = 2
-  datapoints_to_alarm = 2
+  # ECS 는 배포 후 알람 모니터링 기간을 알람의 평가 기간으로 계산한다.
+  # ALB 메트릭은 1~2분 늦게 들어오므로 2/2 로 두면 알람이 모니터링 종료 직후에 울려
+  # 롤백을 놓칠 수 있다 (실측: 모니터링 종료 12초 전 ALARM, 롤백 안 됨).
+  # 3개 중 1개: 창은 길게, 감지는 빠르게.
+  evaluation_periods  = 3
+  datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
 
   metric_query {

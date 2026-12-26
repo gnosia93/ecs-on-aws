@@ -66,9 +66,10 @@ CloudWatch Logs는 **수집량(GB) 기준으로 과금**됩니다.
 
 ### FireLens로 전환
 
-`app/log-router/extra.conf`를 읽어 보세요. 두 가지 필터가 있습니다.
+`app/log-router/extra.conf`를 읽어 보세요. 세 가지 필터가 있습니다.
 1. `grep Exclude`: `/health`가 포함된 레코드를 버립니다.
-2. `modify Add`: 모든 레코드에 `workshop` 필드를 추가합니다.
+2. `parser json`: `log` 문자열 안의 앱 JSON을 최상위 필드로 펼칩니다. 이 필터가 없으면 레코드가 `{"log":"{\"msg\":...}"}` 형태로 중첩되어 5.2의 Logs Insights 쿼리(`msg = "request"`)가 아무것도 찾지 못합니다.
+3. `modify Add`: 모든 레코드에 `workshop` 필드를 추가합니다.
 
 ```hcl
 # terraform.tfvars
@@ -89,6 +90,7 @@ aws ecs describe-task-definition --task-definition ecs-ws-api \
 - `log-router` 컨테이너가 추가되었고, 앱 컨테이너의 `logDriver`가 `awsfirelens`로 바뀌었습니다.
 - 앱 컨테이너는 log-router가 **START** 상태가 된 뒤에 시작됩니다 (`dependsOn`).
 - `config-file-type = file`: 설정 파일이 **이미지 안에** 있습니다. Fargate는 S3에서 설정을 받는 `s3` 타입을 지원하지 않아서 커스텀 이미지를 썼습니다.
+- ⚠️ **권한 주체가 바뀝니다.** awslogs 드라이버는 *execution role*로 로그를 쓰지만, FireLens에서는 태스크 안의 Fluent Bit이 로그를 보내므로 *task role*에 `logs:CreateLogStream`/`logs:PutLogEvents`가 필요합니다 (`iam.tf`의 `firelens` 정책). 이 권한이 없으면 log-router 로그(`/ecs/ecs-ws/firelens`)에 `CreateLogStream ... AccessDeniedException`이 찍히고 앱 로그는 **조용히 유실**됩니다. 태스크는 계속 정상으로 보입니다.
 
 배포 후 로그 그룹 `/ecs/ecs-ws/api`의 `firelens/` 스트림을 확인하세요.
 - `/health` 로그가 사라졌나요?

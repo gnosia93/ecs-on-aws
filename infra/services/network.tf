@@ -10,7 +10,7 @@ resource "aws_vpc_security_group_ingress_rule" "api_from_alb" {
   from_port                    = 8080
   to_port                      = 8080
   ip_protocol                  = "tcp"
-  description                  = "ALB -> api"
+  description                  = "ALB to api"
 }
 
 resource "aws_vpc_security_group_egress_rule" "api_all" {
@@ -33,7 +33,7 @@ resource "aws_vpc_security_group_ingress_rule" "inventory_from_api" {
   from_port                    = 8080
   to_port                      = 8080
   ip_protocol                  = "tcp"
-  description                  = "api -> inventory (Service Connect)"
+  description                  = "api to inventory (Service Connect)"
 }
 
 resource "aws_vpc_security_group_egress_rule" "inventory_all" {

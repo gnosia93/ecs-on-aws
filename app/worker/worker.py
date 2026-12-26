@@ -13,6 +13,7 @@ import os
 import signal
 import sys
 import time
+import urllib.error
 import urllib.request
 
 import boto3
@@ -63,6 +64,9 @@ def set_protection(enabled: bool, minutes: int = 10):
             resp = json.loads(r.read())
         protected = enabled
         log("task protection updated", enabled=enabled, response=resp.get("protection"))
+    except urllib.error.HTTPError as e:
+        # 400 이면 본문에 원인이 들어 있다 (예: task role 에 ecs:UpdateTaskProtection 없음)
+        log("task protection update failed", error=str(e), body=e.read().decode(errors="replace")[:500])
     except Exception as e:  # noqa: BLE001
         log("task protection update failed", error=str(e))
 

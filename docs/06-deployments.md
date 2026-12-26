@@ -57,7 +57,9 @@ for i in $(seq 1 20); do curl -s -o /dev/null -w "%{http_code} " "$ALB/products"
 
 ### A-3. Alarm 기반 롤백
 
-`infra/services/alb.tf`의 `api_5xx` 알람은 **5xx 비율 > 5%가 2분 연속**이면 ALARM 상태가 됩니다.
+`infra/services/alb.tf`의 `api_5xx` 알람은 **최근 3분 중 1분이라도 5xx 비율 > 5%**이면 ALARM 상태가 됩니다.
+
+> 🔍 왜 "3개 중 1개"일까요? ECS는 배포가 안정된 뒤 알람을 얼마나 더 지켜볼지를 **알람의 평가 기간으로 계산**합니다. ALB 메트릭은 1~2분 늦게 들어오기 때문에, "2분 연속(2/2)"으로 두면 알람이 모니터링이 끝난 **직후**에 울려 롤백을 놓칠 수 있습니다. 이 워크샵을 실제로 테스트할 때 이 현상이 재현되었습니다. 모니터링은 끝났는데 12초 늦게 ALARM이 됐습니다. 평가 기간은 길게, 감지 조건은 느슨하게 잡아야 합니다. `describe-service-deployments`의 `alarms.status`와 `triggeredAlarmNames`로 ECS가 알람을 감지했는지 확인할 수 있습니다.
 
 먼저 정상 버전으로 되돌린 뒤, 알람을 켠 상태에서 다시 배포합니다.
 
@@ -157,7 +159,10 @@ while true; do echo "test: $(curl -s $ALB_TEST/version)"; sleep 2; done
 
 ```bash
 SVC_ARN=$(aws ecs describe-services --cluster $CLUSTER --services api --query 'services[0].serviceArn' --output text)
-DEP=$(aws ecs list-service-deployments --cluster $CLUSTER --service api --query 'serviceDeployments[0].serviceDeploymentArn' --output text)
+# apply 직후에는 새 배포가 목록에 아직 없을 수 있다 → 진행 중인 배포만 골라서 조회
+DEP=$(aws ecs list-service-deployments --cluster $CLUSTER --service api --status PENDING IN_PROGRESS \
+  --query 'serviceDeployments[0].serviceDeploymentArn' --output text)
+echo $DEP   # None 이면 몇 초 뒤 다시 실행
 watch -n 5 "aws ecs describe-service-deployments --service-deployment-arns $DEP \
   --query 'serviceDeployments[0].{status:status,stage:lifecycleStage,source:sourceServiceRevisions[].arn,target:targetServiceRevision.arn}'"
 ```

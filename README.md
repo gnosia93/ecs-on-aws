@@ -56,7 +56,7 @@ Module 0–8은 **기본 코스**(약 6–7시간), Module 9–13은 **심화 �
 | 10 | [EC2 호스트 내부](docs/10-host-internals.md) | 60m | ECS Agent / ecs-init, pause 컨테이너와 netns, cgroup v2 스로틀링, Agent 단절 |
 | 11 | [규모와 한계](docs/11-scale-limits.md) | 50m | 서브넷 IP 고갈, API throttling, 대량 배포와 maximumPercent, 쿼터 |
 | 12 | [Service Connect 심화](docs/12-service-connect-deep-dive.md) | 50m | outlier detection, timeout 계층, cross-AZ 트래픽, draining |
-| 13 | [멀티 리전 & 크로스 계정](docs/13-multi-region.md) | 70m | ECR 복제, workspace 기반 DR 배포, Global Accelerator 페일오버, 크로스 계정 ECR |
+| 13 | [멀티 리전 & 크로스 계정](docs/13-multi-region.md) ⚠️ 테스트 필요 | 70m | ECR 복제, workspace 기반 DR 배포, Global Accelerator 페일오버, 크로스 계정 ECR |
 | - | [정리](docs/99-cleanup.md) | 15m | 리소스 삭제 |
 
 ## 저장소 구조
@@ -74,8 +74,9 @@ Module 0–8은 **기본 코스**(약 6–7시간), Module 9–13은 **심화 �
 │   ├── services/       # Task Definitions, Services, IAM, SQS, Auto Scaling, Blue/Green hook
 │   └── global/         # Global Accelerator (멀티 리전)
 ├── scripts/            # env.sh, build-push.sh, loadgen.py, watch-service.sh,
-│                       # task-timeline.py, startup-bench.sh, soci-index.sh, scale-lab.sh
+│                       # task-timeline.py, startup-bench.sh, soci-index.sh, scale-lab.sh, api-throttle.py
 ├── scenarios/          # GameDay 장애 주입(break.sh) / 복구(reset.sh)
+├── slides/             # 이론 강의 자료 (ecs-deep-dive-theory.pptx, 생성 스크립트 build_deck.py)
 └── docs/               # 실습 가이드
 ```
 

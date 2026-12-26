@@ -62,12 +62,14 @@ scripts/scale-lab.sh ip-down
 ECS API는 **계정 + 리전 단위**로 요청 속도가 제한됩니다 (token bucket). 운영 스크립트, 대시보드, CI가 모두 같은 버킷을 나눠 씁니다.
 
 ```bash
-scripts/scale-lab.sh throttle 400 40
+scripts/scale-lab.sh throttle 2000 40
 ```
 
-스크립트는 같은 부하를 두 번 보냅니다.
-1. `AWS_MAX_ATTEMPTS=1`: SDK 재시도 없이. throttling이 그대로 실패로 드러납니다.
-2. `AWS_RETRY_MODE=adaptive`: 클라이언트 측 rate limiting과 지수 백오프
+스크립트(`scripts/api-throttle.py`)는 boto3 클라이언트 하나를 스레드 40개가 공유하면서 같은 부하를 두 번 보냅니다. boto3가 없으면 임시 venv를 만들어 설치합니다.
+1. `max_attempts=1`: SDK 재시도 없이 보냅니다. throttling이 그대로 실패(`ThrottlingException`)로 드러납니다.
+2. `mode=adaptive`: 클라이언트 측 rate limiting과 지수 백오프를 씁니다. 실패는 줄어드는 대신 시간이 늘어납니다.
+
+> 💡 왜 `aws` CLI를 병렬로 돌리지 않을까요? CLI는 호출마다 Python 프로세스를 새로 띄우기 때문에 작은 인스턴스에서는 **초당 몇 건**밖에 보내지 못합니다. 그러면 한도에 닿지도 않습니다. "throttling이 안 걸리니 괜찮다"는 결론이 측정 도구의 한계일 수 있다는 점도 이 실험의 교훈입니다.
 
 ❓ **심화 질문**
 1. throttling이 걸린 **동안** 다른 사람이 `aws ecs update-service`로 배포하면 어떻게 될까요? ECS 내부(스케줄러, Application Auto Scaling)도 같은 한도를 쓸까요?
@@ -91,6 +93,8 @@ scripts/scale-lab.sh burst-redeploy 110  # 한 번에 최대 5개 추가
 | --- | --- | --- | --- |
 | 200 | | | |
 | 110 | | | |
+
+> 📏 참고 실측치: 50개를 `maximumPercent=200`으로 교체하는 데 **229초**, 10개를 `110`으로 교체하는 데 **1389초**가 걸렸습니다. 110에서는 동시 태스크가 최대 11개, 즉 한 번에 1개씩만 교체됩니다. 태스크 수가 5배 적은데도 6배 느렸습니다.
 
 ❓ **생각해보기**
 1. `maximumPercent=200`이 항상 빠를까요? Fargate 기동 속도 한도에 걸리면 두 설정의 차이는 어떻게 될까요?

@@ -21,7 +21,7 @@ MAX_ERROR_RATIO = float(os.environ.get("MAX_ERROR_RATIO", "0.05"))
 def _probe(path: str) -> tuple[int, str]:
     try:
         with urllib.request.urlopen(f"{TEST_URL}{path}", timeout=3) as r:
-            return r.status, r.read().decode()[:200]
+            return r.status, r.read().decode()  # 자르지 않는다: 잘린 JSON 은 파싱 불가
     except urllib.error.HTTPError as e:
         return e.code, str(e)
     except Exception as e:  # noqa: BLE001 - connection errors count as failures
