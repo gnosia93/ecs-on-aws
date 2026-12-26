@@ -1,4 +1,4 @@
-# Module 5. Observability & Debugging (Level 300–400)
+# Module 5. Observability & Debugging
 
 ## 목표
 
@@ -94,7 +94,7 @@ aws ecs describe-task-definition --task-definition ecs-ws-api \
 - `/health` 로그가 사라졌나요?
 - `ecs_task_arn`, `ecs_cluster`, `container_name` 같은 메타데이터 필드가 붙었나요? (`enable-ecs-log-metadata`)
 
-❓ **400-level 질문**
+❓ **심화 질문**
 1. log-router 컨테이너가 OOM으로 죽으면 앱은 어떻게 될까요? (`essential = true`) 반대로 `essential = false`이면 어떤 위험이 있을까요?
 2. awslogs 드라이버의 `mode = non-blocking` + `max-buffer-size`는 어떤 장애를 막고, 대신 무엇을 포기하나요? FireLens 환경에서는 이 역할을 무엇이 대신하나요?
 3. 에러 로그(`level=ERROR`)만 별도 로그 그룹이나 S3로 보내려면 `extra.conf`를 어떻게 바꿔야 할까요? (`rewrite_tag` 필터)

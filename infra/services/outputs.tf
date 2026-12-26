@@ -33,3 +33,11 @@ output "inventory_security_group_id" {
 output "api_security_group_id" {
   value = aws_security_group.api.id
 }
+
+output "execution_role_arn" {
+  value = aws_iam_role.execution.arn
+}
+
+output "worker_security_group_id" {
+  value = aws_security_group.worker.id
+}

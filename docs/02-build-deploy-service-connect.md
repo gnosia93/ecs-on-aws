@@ -1,4 +1,4 @@
-# Module 2. 빌드 · 배포 · Service Connect (Level 300)
+# Module 2. 빌드 · 배포 · Service Connect
 
 ## 목표
 

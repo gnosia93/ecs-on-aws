@@ -1,0 +1,8 @@
+# Module 13: DR 리전 foundation (terraform workspace "dr" 에서 사용)
+#   terraform workspace new dr
+#   terraform apply -var-file=dr.tfvars
+region                  = "ap-northeast-1"
+name                    = "ecs-ws-dr" # IAM 등 글로벌 리소스 이름 충돌 방지
+vpc_cidr                = "10.30.0.0/16"
+create_ecr_repositories = false    # primary 에서 복제된 리포지토리 사용
+ecr_repo_prefix         = "ecs-ws" # primary 의 name

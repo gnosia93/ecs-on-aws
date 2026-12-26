@@ -26,5 +26,9 @@ output "exec_kms_key_arn" { value = aws_kms_key.exec.arn }
 output "exec_audit_log_group" { value = aws_cloudwatch_log_group.exec_audit.name }
 
 output "ecr_repository_urls" {
-  value = { for k, v in aws_ecr_repository.this : k => v.repository_url }
+  value = local.ecr_urls
 }
+
+output "ecr_registry" { value = local.registry }
+output "private_route_table_id" { value = aws_route_table.private.id }
+output "ecs_instance_role_arn" { value = aws_iam_role.ecs_instance.arn }

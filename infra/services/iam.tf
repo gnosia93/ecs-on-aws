@@ -52,6 +52,21 @@ resource "aws_iam_role_policy" "execution_secrets" {
   })
 }
 
+# Pull-through cache: 캐시 리포지토리가 아직 없을 때 첫 pull 이 리포지토리 생성 + upstream import 를 수행한다
+resource "aws_iam_role_policy" "execution_pull_through" {
+  name = "ecr-pull-through-cache"
+  role = aws_iam_role.execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["ecr:CreateRepository", "ecr:BatchImportUpstreamImage"]
+      Resource = ["arn:aws:ecr:${local.region}:${local.account}:repository/ecr-public/*"]
+    }]
+  })
+}
+
 # --- ECS Exec 공통 권한 (task role 에 필요) ----------------------------------
 data "aws_iam_policy_document" "exec" {
   statement {

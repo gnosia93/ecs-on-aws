@@ -54,3 +54,22 @@ variable "allowed_ingress_cidrs" {
   type        = list(string)
   default     = ["0.0.0.0/0"]
 }
+
+# --- Module 13: Multi-region ------------------------------------------------
+variable "create_ecr_repositories" {
+  description = "false 이면 ECR 리포지토리를 만들지 않고 (복제된) 기존 리포지토리 URL 만 계산한다 (DR 리전용)"
+  type        = bool
+  default     = true
+}
+
+variable "ecr_repo_prefix" {
+  description = "ECR 리포지토리 prefix. null 이면 name 사용. DR 리전에서는 primary 의 name 으로 지정"
+  type        = string
+  default     = null
+}
+
+variable "ecr_replication_region" {
+  description = "이미지를 복제할 대상 리전 (빈 문자열이면 복제하지 않음)"
+  type        = string
+  default     = ""
+}

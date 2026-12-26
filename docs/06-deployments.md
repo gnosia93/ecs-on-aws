@@ -1,4 +1,4 @@
-# Module 6. 배포 전략 (Level 400)
+# Module 6. 배포 전략
 
 ## 목표
 

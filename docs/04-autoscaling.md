@@ -1,4 +1,4 @@
-# Module 4. Auto Scaling 심화 (Level 400)
+# Module 4. Auto Scaling 심화
 
 ## 목표
 

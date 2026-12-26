@@ -1,4 +1,4 @@
-# Module 8. GameDay: 장애 분석 (Level 400)
+# Module 8. GameDay: 장애 분석
 
 ## 규칙
 
@@ -228,4 +228,4 @@ scenarios/reset.sh
 3. 각 시나리오를 **10분 안에** 발견하려면 어떤 알람이나 이벤트 규칙이 필요한가요? 팀별로 목록을 만들어 보세요.
 
 ---
-➡️ 다음: [정리](99-cleanup.md)
+➡️ 다음: [Module 9. 태스크 기동 성능 & SOCI](09-startup-performance.md) (심화 코스) 또는 [정리](99-cleanup.md)

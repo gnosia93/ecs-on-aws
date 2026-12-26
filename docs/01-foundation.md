@@ -1,4 +1,4 @@
-# Module 1. Foundation 배포 & 클러스터 해부 (Level 300)
+# Module 1. Foundation 배포 & 클러스터 해부
 
 ## 목표
 

@@ -1,4 +1,4 @@
-# Module 3. Capacity & Placement (Level 300–400)
+# Module 3. Capacity & Placement
 
 ## 목표
 
@@ -140,7 +140,7 @@ aws ecs update-service --cluster $CLUSTER --service api --desired-count 6 >/dev/
 | `spread(attribute:ecs.availability-zone)` → `spread(instanceId)` | AZ와 인스턴스 장애 내성 | 인스턴스 활용률 낮음 → CAS가 더 많은 인스턴스 유지 | 상시 운영 API |
 | `binpack(memory)` | 인스턴스 수 최소화 → 비용 절감, CAS scale-in이 잘 됨 | 한 인스턴스 장애의 영향 범위가 큼 | 배치, 개발 환경 |
 
-❓ **400-level 질문**: `binpack`과 CAS(`target_capacity=100`), `managed_termination_protection`을 함께 쓰면, 태스크가 줄어든 뒤 인스턴스는 **언제** 줄어들까요?
+❓ **심화 질문**: `binpack`과 CAS(`target_capacity=100`), `managed_termination_protection`을 함께 쓰면, 태스크가 줄어든 뒤 인스턴스는 **언제** 줄어들까요?
 spread일 때는 태스크가 인스턴스마다 흩어져 있어서 "빈 인스턴스"가 잘 생기지 않습니다. 이 상황이 비용에 어떤 영향을 줄지 생각해 보세요.
 
 ## 3.5 원복

@@ -17,10 +17,11 @@ terraform {
   }
 }
 
+# workspace 별로 같은 이름의 foundation workspace state 를 읽는다 (Module 13: dr)
 data "terraform_remote_state" "foundation" {
   backend = "local"
   config = {
-    path = "${path.module}/../foundation/terraform.tfstate"
+    path = terraform.workspace == "default" ? "${path.module}/../foundation/terraform.tfstate" : "${path.module}/../foundation/terraform.tfstate.d/${terraform.workspace}/terraform.tfstate"
   }
 }
 
